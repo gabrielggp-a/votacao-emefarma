@@ -11,6 +11,7 @@
 body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fundo);color:var(--tinta);min-height:100vh;display:flex;flex-direction:column}
 header{background:var(--azul);color:#fff;padding:16px 20px;font-weight:700;letter-spacing:.04em;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 header small{font-weight:400;opacity:.8;letter-spacing:0}
+.logo{height:28px;width:auto;display:block}
 main{flex:1;padding:24px 20px 32px;max-width:560px;width:100%;margin:0 auto}
 .pg{font-size:21px;font-weight:700;line-height:1.3;margin-bottom:22px}
 .op{display:block;width:100%;text-align:left;font:inherit;font-size:19px;font-weight:600;background:#fff;border:2px solid #d6d6d2;border-left:6px solid var(--ambar);padding:18px 16px;margin-bottom:12px;border-radius:6px;color:var(--tinta);cursor:pointer}
@@ -27,7 +28,7 @@ input:focus{outline:3px solid var(--azul);border-color:var(--azul)}
 </style>
 </head>
 <body>
-<header><span>EMEFARMA</span><small>Votação anônima</small></header>
+<header><img class="logo" src="logo-emefarma-branco.png" alt="Emefarma"><small>Votação anônima</small></header>
 <main id="app"><div class="aviso"><b>Conectando…</b></div></main>
 <p class="rodape">Suas respostas são anônimas. Mantenha esta página aberta: as próximas perguntas aparecem aqui.</p>
 <script>
