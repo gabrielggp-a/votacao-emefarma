@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Emefarma · Votação</title>
+<style>
+:root{--azul:#0404a4;--ambar:#ffbd59;--ocre:#a35f00;--tinta:#111110;--fundo:#f3f3f1;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fundo);color:var(--tinta);min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--azul);color:#fff;padding:16px 20px;font-weight:700;letter-spacing:.04em;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+header small{font-weight:400;opacity:.8;letter-spacing:0}
+main{flex:1;padding:24px 20px 32px;max-width:560px;width:100%;margin:0 auto}
+.pg{font-size:21px;font-weight:700;line-height:1.3;margin-bottom:22px}
+.op{display:block;width:100%;text-align:left;font:inherit;font-size:19px;font-weight:600;background:#fff;border:2px solid #d6d6d2;border-left:6px solid var(--ambar);padding:18px 16px;margin-bottom:12px;border-radius:6px;color:var(--tinta);cursor:pointer}
+.op:active{background:#e8e9fb}
+.op[disabled]{opacity:.5}
+input{width:100%;font:inherit;font-size:20px;padding:16px;border:2px solid #cfcfcb;border-radius:6px;margin-bottom:14px}
+input:focus{outline:3px solid var(--azul);border-color:var(--azul)}
+.enviar{width:100%;font:inherit;font-size:19px;font-weight:700;background:var(--azul);color:#fff;border:0;border-radius:6px;padding:16px;cursor:pointer}
+.aviso{text-align:center;padding:48px 8px;color:#4a4a47}
+.aviso b{display:block;font-size:22px;color:var(--tinta);margin-bottom:8px}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--azul);color:#fff;font-size:34px;line-height:64px;margin:0 auto 18px}
+.erro{color:var(--ocre);font-weight:600;margin-top:8px}
+.rodape{text-align:center;font-size:13px;color:#77776f;padding:16px}
+</style>
+</head>
+<body>
+<header><span>EMEFARMA</span><small>Votação anônima</small></header>
+<main id="app"><div class="aviso"><b>Conectando…</b></div></main>
+<p class="rodape">Suas respostas são anônimas. Mantenha esta página aberta: as próximas perguntas aparecem aqui.</p>
+<script>
+var API='https://script.google.com/macros/s/AKfycbxpp1sf8HmekSdQ2CT0zkxksQQ8HGg9kCt-F5MEElPFwRAw00iLhdhQr2Tw-S_wF-Jz/exec';
+var app=document.getElementById('app');
+var atual=null, rodadaAtual=null, enviando=false;
+var votante=(function(){try{var v=localStorage.getItem('em_votante');if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('em_votante',v);}return v;}catch(e){return Math.random().toString(36).slice(2);}})();
+function jaVotou(p){try{return localStorage.getItem('em_v_'+rodadaAtual+'_'+p)==='1';}catch(e){return false;}}
+function marcar(p){try{localStorage.setItem('em_v_'+rodadaAtual+'_'+p,'1');}catch(e){}}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+// Sem cookies: o Google não tenta abrir com nenhuma conta logada no celular.
+function chama(params){
+  var q=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  return fetch(API+'?'+q+'&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'follow'}).then(function(r){
+    if(!r.ok)throw new Error('http '+r.status);return r.json();
+  });
+}
+
+function aguardando(){
+  app.innerHTML='<div class="aviso"><b>Aguarde a próxima pergunta</b>Quando o palestrante abrir a pergunta, ela aparece aqui automaticamente.</div>';
+}
+function obrigado(){
+  app.innerHTML='<div class="aviso"><div class="ok">✓</div><b>Resposta registrada</b>Acompanhe o resultado no telão. A próxima pergunta aparece aqui.</div>';
+}
+function erro(msg){var e=document.getElementById('erro');if(e)e.textContent=msg;app.querySelectorAll('button,input').forEach(function(x){x.disabled=false;});}
+function render(est){
+  if(!est.ativa||!est.pergunta){aguardando();return;}
+  if(jaVotou(est.ativa)){obrigado();return;}
+  var q=est.pergunta, h='<p class="pg">'+esc(q.texto)+'</p>';
+  if(q.tipo==='opcoes'){
+    Object.keys(q.opcoes).forEach(function(k){h+='<button class="op" data-k="'+esc(k)+'">'+esc(q.opcoes[k])+'</button>';});
+    app.innerHTML=h+'<p class="erro" id="erro"></p>';
+    app.querySelectorAll('.op').forEach(function(b){b.onclick=function(){enviar(est.ativa,b.getAttribute('data-k'));};});
+  }else{
+    app.innerHTML=h+'<form id="f"><input id="pal" maxlength="24" autocomplete="off" autocapitalize="none" placeholder="Digite uma palavra" required><button class="enviar">Enviar</button></form><p class="erro" id="erro"></p>';
+    document.getElementById('f').onsubmit=function(ev){ev.preventDefault();var v=document.getElementById('pal').value.trim();if(v)enviar(est.ativa,v);};
+  }
+}
+function enviar(p,r){
+  if(enviando)return;enviando=true;
+  app.querySelectorAll('button,input').forEach(function(x){x.disabled=true;});
+  var tentativas=0;
+  (function tenta(){
+    chama({acao:'votar',p:p,r:r,v:votante}).then(function(res){
+      enviando=false;
+      if(res&&res.ok){marcar(p);obrigado();}else erro((res&&res.msg)||'Não foi possível registrar.');
+    }).catch(function(){
+      if(++tentativas<4){setTimeout(tenta,800*tentativas);return;}
+      enviando=false;erro('Falha de conexão. Toque de novo.');
+    });
+  })();
+}
+function consulta(){
+  chama({acao:'estado'}).then(function(est){
+    var mudou=(est.ativa!==atual)||(est.rodada!==rodadaAtual);
+    rodadaAtual=est.rodada;
+    if(mudou&&!enviando){atual=est.ativa;render(est);}
+    setTimeout(consulta,4000+Math.floor(Math.random()*2000));
+  }).catch(function(){setTimeout(consulta,5000);});
+}
+consulta();
+</script>
+</body>
+</html>
